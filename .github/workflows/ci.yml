@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+  lab-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - name: Lab must produce critical findings
+        run: |
+          set +e
+          uv run deputy scan lab/mcp.json --format json --output lab-report.json --fail-on critical
+          code=$?
+          set -e
+          test "$code" -eq 1 || { echo "expected deputy to fail on the vulnerable lab"; exit 1; }
+          uv run python -c "import json; d=json.load(open('lab-report.json')); assert d['summary']['critical'] >= 5, d['summary']"
+      - name: SARIF is valid JSON
+        run: uv run deputy scan --no-connect lab/misconfigured.json --format sarif --fail-on none | uv run python -m json.tool > /dev/null

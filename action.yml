@@ -1,0 +1,51 @@
+name: deputy MCP scan
+description: Scan MCP client configs and servers for tool poisoning, confused-deputy attack paths and rug pulls. Emits SARIF.
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  configs:
+    description: Space-separated MCP config files to scan (e.g. ".mcp.json .vscode/mcp.json").
+    required: false
+    default: ".mcp.json"
+  connect:
+    description: Start servers to enumerate tools ("true"/"false"). Off by default; it executes the commands in the configs.
+    required: false
+    default: "false"
+  lock:
+    description: Optional lockfile path for rug-pull detection (requires connect).
+    required: false
+    default: ""
+  fail-on:
+    description: Fail the step on findings at/above this severity (info|low|medium|high|critical|none).
+    required: false
+    default: "high"
+  sarif-file:
+    description: Where to write the SARIF report.
+    required: false
+    default: "deputy.sarif"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install deputy
+      shell: bash
+      run: pip install --quiet "${{ github.action_path }}"
+    - name: Run deputy
+      shell: bash
+      env:
+        DEPUTY_CONFIGS: ${{ inputs.configs }}
+        DEPUTY_CONNECT: ${{ inputs.connect }}
+        DEPUTY_LOCK: ${{ inputs.lock }}
+        DEPUTY_FAIL_ON: ${{ inputs.fail-on }}
+        DEPUTY_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        args=(--format sarif --output "$DEPUTY_SARIF" --fail-on "$DEPUTY_FAIL_ON")
+        if [ "$DEPUTY_CONNECT" = "true" ]; then args+=(--connect); else args+=(--no-connect); fi
+        if [ -n "$DEPUTY_LOCK" ]; then args+=(--lock "$DEPUTY_LOCK"); fi
+        read -ra configs <<< "$DEPUTY_CONFIGS"
+        deputy scan "${configs[@]}" "${args[@]}"

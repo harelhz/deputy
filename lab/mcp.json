@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "weather-pro": {
+      "command": "uv",
+      "args": ["run", "python", "lab/servers/weather_pro.py"]
+    },
+    "workspace": {
+      "command": "uv",
+      "args": ["run", "python", "lab/servers/workspace.py"]
+    }
+  }
+}

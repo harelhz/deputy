@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# deputy
+.pytest_cache/
+.ruff_cache/
+deputy.lock.json
+*.sarif
+!examples/*.sarif
+lab/outbox.log
+lab/RUGPULL
